@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Assistant</title>
+  <style>
+    :root {
+      --bg-color: #212121;
+      --surface-color: #2f2f2f;
+      --text-color: #ececec;
+      --user-msg-bg: #424242;
+      --accent-color: #10a37f; /* ChatGPT like green */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Page Navigation */
+    .page {
+      display: none;
+      height: 100%;
+      width: 100%;
+      flex-direction: column;
+    }
+    .page.active {
+      display: flex;
+    }
+
+    /* --- HOME PAGE --- */
+    .home-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .home-title {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .home-subtitle {
+      font-size: 15px;
+      color: #999;
+      margin-bottom: 40px;
+    }
+
+    .model-card {
+      background-color: var(--surface-color);
+      width: 100%;
+      max-width: 350px;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 15px;
+      cursor: pointer;
+      border: 1px solid #444;
+      transition: all 0.2s ease;
+    }
+
+    .model-card:active {
+      transform: scale(0.98);
+      border-color: var(--accent-color);
+    }
+
+    .model-card h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .model-card p {
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    /* --- CHAT PAGE --- */
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      background-color: var(--bg-color);
+      border-bottom: 1px solid #333;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: #ececec;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .chat-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .chat-box {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .message {
+      max-width: 85%;
+      font-size: 15px;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .user-msg {
+      align-self: flex-end;
+      background-color: var(--user-msg-bg);
+      padding: 12px 16px;
+      border-radius: 18px;
+      border-bottom-right-radius: 4px;
+    }
+
+    .ai-msg {
+      align-self: flex-start;
+      padding: 0 5px; /* Transparent background like ChatGPT */
+    }
+
+    .play-audio-btn {
+      margin-top: 10px;
+      background-color: var(--surface-color);
+      border: 1px solid #555;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Input Area */
+    .input-container {
+      padding: 15px 20px;
+      background-color: var(--bg-color);
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+      background-color: var(--surface-color);
+      border-radius: 25px;
+      padding: 5px 10px;
+      border: 1px solid #444;
+    }
+
+    .input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 10px 10px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input-box input::placeholder {
+      color: #888;
+    }
+
+    .mic-btn, .send-btn {
+      background: none;
+      border: none;
+      color: #aaa;
+      font-size: 18px;
+      padding: 10px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .mic-btn.active {
+      color: #ef4444;
+    }
+
+    .send-btn {
+      color: var(--accent-color);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: Model Selection (Home) -->
+  <div id="home-page" class="page active">
+    <div class="home-container">
+      <h1 class="home-title">AI Assistant</h1>
+      <p class="home-subtitle">Select a model to start chat</p>
+
+      <div class="model-card" onclick="openChat('llama-3.3-70b-versatile', 'Llama 3')">
+        <h3>Llama 3</h3>
+        <p>Great for everyday conversation and general tasks.</p>
+      </div>
+
+      <div class="model-card" onclick="openChat('deepseek-r1-distill-llama-70b', 'DeepSeek')">
+        <h3>DeepSeek</h3>
+        <p>Advanced model for deep research and complex logic.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: Chat Interface -->
+  <div id="chat-page" class="page">
+    <div class="chat-header">
+      <button class="icon-btn" onclick="goHome()">← Back</button>
+      <div class="chat-title" id="current-model-name">Chat</div>
+      <button class="icon-btn" onclick="clearChat()" style="font-size:14px; color:#aaa;">Clear</button>
+    </div>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="input-container">
+      <div class="input-box">
+        <button class="mic-btn" id="micBtn" onclick="startVoiceInput()">🎤</button>
+        <input type="text" id="userInput" placeholder="Message..." onkeypress="handleEnter(event)" />
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // API Keys (Already configured)
+    // ==========================================
+    const GROQ_API_KEY = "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";
+    const CARTESIA_API_KEY = "sk_car_r1T5ziyr2PBPcnjJpr4Mc4";
+    const CARTESIA_VOICE_ID = "47c38ca4-5f35-497b-b1a3-415245fb35e1";
+    // ==========================================
+
+    let currentModel = "";
+    const chatBox = document.getElementById("chatBox");
+    let chatHistory = JSON.parse(localStorage.getItem("ai_chat_history")) || [];
+
+    // Navigation functions
+    function openChat(modelId, modelName) {
+      currentModel = modelId;
+      document.getElementById("current-model-name").innerText = modelName;
+      document.getElementById("home-page").classList.remove("active");
+      document.getElementById("chat-page").classList.add("active");
+      loadChats();
+    }
+
+    function goHome() {
+      document.getElementById("chat-page").classList.remove("active");
+      document.getElementById("home-page").classList.add("active");
+    }
+
+    function loadChats() {
+      chatBox.innerHTML = "";
+      if (chatHistory.length === 0) {
+        addMessageToUI("Hello! How can I help you today?", "ai", false);
+      } else {
+        chatHistory.forEach(item => addMessageToUI(item.text, item.sender, false));
+      }
+    }
+
+    function addMessageToUI(text, sender, save = true) {
+      const msgDiv = document.createElement("div");
+      msgDiv.className = `message ${sender === "user" ? "user-msg" : "ai-msg"}`;
+      msgDiv.innerText = text;
+
+      if (sender === "ai") {
+        const speakBtn = document.createElement("button");
+        speakBtn.className = "play-audio-btn";
+        speakBtn.innerHTML = "🔊 Play Voice";
+        speakBtn.onclick = () => speakText(text);
+        msgDiv.appendChild(document.createElement("br"));
+        msgDiv.appendChild(speakBtn);
+      }
+
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      if (save) {
+        chatHistory.push({ text, sender });
+        localStorage.setItem("ai_chat_history", JSON.stringify(chatHistory));
+      }
+    }
+
+    function clearChat() {
+      localStorage.removeItem("ai_chat_history");
+      chatHistory = [];
+      loadChats();
+    }
+
+    function handleEnter(e) {
+      if (e.key === "Enter") sendMessage();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessageToUI(text, "user");
+      input.value = "";
+
+      const loadingDiv = document.createElement("div");
+      loadingDiv.className = "message ai-msg";
+      loadingDiv.innerText = "Thinking...";
+      chatBox.appendChild(loadingDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${GROQ_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: currentModel,
+            messages: [
+              { role: "system", content: "You are a helpful AI assistant. Reply clearly in English. Keep answers concise." },
+              { role: "user", content: text }
+            ]
+          })
+        });
+
+        const data = await response.json();
+        chatBox.removeChild(loadingDiv);
+
+        if (data.choices && data.choices[0]) {
+          let reply = data.choices[0].message.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+          addMessageToUI(reply, "ai");
+          speakText(reply);
+        } else {
+          addMessageToUI("Sorry, I couldn't fetch a response.", "ai", false);
+        }
+      } catch (err) {
+        chatBox.removeChild(loadingDiv);
+        addMessageToUI("Internet or API error occurred.", "ai", false);
+      }
+    }
+
+    async function speakText(text) {
+      try {
+        const res = await fetch("https://api.cartesia.ai/tts/bytes", {
+          method: "POST",
+          headers: {
+            "X-API-Key": CARTESIA_API_KEY,
+            "Cartesia-Version": "2024-06-10",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model_id: "sonic-english",
+            transcript: text,
+            voice: { mode: "id", id: CARTESIA_VOICE_ID },
+            output_format: { container: "mp3", bit_rate: 128000, sample_rate: 44100 }
+          })
+        });
+
+        if (res.ok) {
+          const blob = await res.blob();
+          const audioUrl = URL.createObjectURL(blob);
+          const audio = new Audio(audioUrl);
+          audio.play();
+          return;
+        }
+      } catch (e) {
+        console.log("Cartesia API error.");
+      }
+
+      // Safe fallback for mobile browsers
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Microphone is not supported in this browser app.");
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      const micBtn = document.getElementById("micBtn");
+
+      recognition.onstart = () => micBtn.classList.add("active");
+      recognition.onend = () => micBtn.classList.remove("active");
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("userInput").value = transcript;
+        sendMessage();
+      };
+
+      recognition.start();
+    }
+  </script>
+</body>
+  </html>
